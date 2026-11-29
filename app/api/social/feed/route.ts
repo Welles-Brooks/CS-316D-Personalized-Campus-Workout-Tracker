@@ -1,11 +1,9 @@
-import { NextResponse } from 'next/server';
-import { getCurrentUser } from '@/lib/session';
+import { handle, json, requireUser } from '@/lib/profile-api';
 import { getSocialFeed } from '@/lib/social-api';
 
 export async function GET() {
-  const user = await getCurrentUser();
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-
-  const feed = getSocialFeed(user.id);
-  return NextResponse.json({ feed });
+  return handle(async () => {
+    const user = await requireUser();
+    return json({ feed: getSocialFeed(user.id) });
+  });
 }

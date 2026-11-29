@@ -11,6 +11,7 @@ export default function SocialUI() {
   const [blockedUsers, setBlockedUsers] = useState([]);
   const [isPublic, setIsPublic] = useState(true);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
   const [commentInputs, setCommentInputs] = useState({});
@@ -27,6 +28,8 @@ export default function SocialUI() {
 
   async function loadData() {
     setLoading(true);
+    setError('');
+    setLoadError('');
     try {
       const [feedData, friendsData, privacyData, blockData] = await Promise.all([
         api('/api/social/feed'),
@@ -39,6 +42,7 @@ export default function SocialUI() {
       setIsPublic(Boolean(privacyData.is_public));
       setBlockedUsers(blockData.blocked || []);
     } catch (e) {
+      setLoadError(e.message);
       setError(e.message);
     } finally {
       setLoading(false);
@@ -193,6 +197,7 @@ export default function SocialUI() {
       </div>
 
       <Notice error={error} message={message} />
+      {loadError && !loading && <button className="button button-secondary" onClick={loadData}>Retry loading social page</button>}
 
       {/* Profile & Workout Privacy Setting Card */}
       <section className="card form-section" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 16 }}>
@@ -209,6 +214,7 @@ export default function SocialUI() {
         <button
           type="button"
           className="button button-secondary"
+          disabled={loading || Boolean(loadError)}
           onClick={handleTogglePrivacy}
         >
           <Icon name="shield" size={16} />
@@ -221,6 +227,8 @@ export default function SocialUI() {
         <section className="workout-list">
           {loading ? (
             <div className="card loading-card">Loading social feed…</div>
+          ) : loadError ? (
+            <div className="card loading-card">Unable to load the social feed. Use Retry above to try again.</div>
           ) : !feed.length ? (
             <div className="empty-state">
               <span className="empty-icon"><Icon name="user" size={28} /></span>
@@ -231,10 +239,10 @@ export default function SocialUI() {
             feed.map(w => (
               <article className="card workout-card" key={w.id}>
                 <div className="workout-heading">
-                  <Avatar id={w.owner_avatar} size={42} />
+                  <Link href={`/users/${encodeURIComponent(w.owner_username)}`} aria-label={`View ${w.owner_name}’s profile`}><Avatar id={w.owner_avatar} size={42} /></Link>
                   <div>
                     <h3>
-                      {w.owner_name} <span className="muted">(@{w.owner_username})</span>
+                      <Link className="profile-link" href={`/users/${encodeURIComponent(w.owner_username)}`}>{w.owner_name} <span className="muted">(@{w.owner_username})</span></Link>
                     </h3>
                     <p>
                       {new Date(`${w.date}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} · {w.location || 'Wilson Rec Center'}
@@ -351,7 +359,7 @@ export default function SocialUI() {
                     <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                       <Avatar id={u.avatar} size={42} />
                       <div>
-                        <strong>{u.full_name}</strong>
+                        <strong><Link className="profile-link" href={`/users/${encodeURIComponent(u.username)}`}>{u.full_name}</Link></strong>
                         <span>@{u.username} · {u.email} · <strong>ID: #{u.id}</strong></span>
                       </div>
                     </div>
@@ -387,7 +395,7 @@ export default function SocialUI() {
                     <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                       <Avatar id={f.avatar} size={42} />
                       <div>
-                        <strong>{f.full_name}</strong>
+                        <strong><Link className="profile-link" href={`/users/${encodeURIComponent(f.username)}`}>{f.full_name}</Link></strong>
                         <span>@{f.username} · {f.email} · <strong>ID: #{f.id}</strong></span>
                       </div>
                     </div>

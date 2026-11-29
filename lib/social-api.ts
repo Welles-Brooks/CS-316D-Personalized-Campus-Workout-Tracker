@@ -20,15 +20,16 @@ export function searchUsers(currentUserId: number, query: string) {
 export function getFriends(userId: number) {
   return db
     .prepare(
-      `SELECT u.id, u.username, u.full_name, u.email, u.avatar, u.is_public
+      `SELECT DISTINCT u.id, u.username, u.full_name, u.email, u.avatar, u.is_public
        FROM users u
        JOIN friendships f 
          ON (f.friend_id = u.id AND f.user_id = ?)
          OR (f.user_id = u.id AND f.friend_id = ?)
        WHERE u.id NOT IN (SELECT blocked_id FROM blocks WHERE blocker_id = ?)
+         AND u.id NOT IN (SELECT blocker_id FROM blocks WHERE blocked_id = ?)
        ORDER BY u.full_name ASC`
     )
-    .all(userId, userId, userId);
+    .all(userId, userId, userId, userId);
 }
 
 export function addFriend(userId: number, friendId: number) {

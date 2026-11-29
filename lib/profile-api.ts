@@ -51,11 +51,58 @@ export async function requireUser() {
   if (!user) throw new ApiError(401, 'Please log in to continue.');
   return user;
 }
-export function workouts(userId: number, saved = false) {
-  const rows = db.prepare(`SELECT w.*, u.username AS owner_username FROM workouts w JOIN users u ON u.id = w.user_id
+export type HistoryFilters = {
+  from?: string; to?: string; minMinutes?: number; maxMinutes?: number; type?: string; exercise?: string;
+};
+export function historyFilters(params: URLSearchParams): HistoryFilters {
+  const date = (key: string) => {
+    const value = params.get(key) || undefined;
+    if (value && (!/^\d{4}-\d{2}-\d{2}$/.test(value) || !Number.isFinite(Date.parse(value)) || new Date(value).toISOString().slice(0, 10) !== value))
+      throw new ApiError(400, `${key} must be a valid date (YYYY-MM-DD).`);
+    return value;
+  };
+  const minutes = (key: string) => {
+    const value = params.get(key);
+    if (value === null || value === '') return undefined;
+    if (!/^\d+$/.test(value) || Number(value) > 1440) throw new ApiError(400, `${key} must be a whole number between 0 and 1440.`);
+    return Number(value);
+  };
+  const from = date('from'), to = date('to');
+  const minMinutes = minutes('minMinutes'), maxMinutes = minutes('maxMinutes');
+  if (from && to && from > to) throw new ApiError(400, 'Start date must be on or before end date.');
+  if (minMinutes !== undefined && maxMinutes !== undefined && minMinutes > maxMinutes) throw new ApiError(400, 'Minimum duration must not exceed maximum duration.');
+  const type = params.get('type') || undefined;
+  if (type && !['strength', 'cardio', 'mixed', 'unclassified'].includes(type)) throw new ApiError(400, 'Choose a valid workout type.');
+  const exercise = (params.get('exercise') || '').trim();
+  if (exercise.length > 120) throw new ApiError(400, 'Exercise search must be at most 120 characters.');
+  return { from, to, minMinutes, maxMinutes, type, exercise: exercise || undefined };
+}
+
+// Classify existing workouts without requiring a schema migration or changing the workout editor.
+const cardioExercise = `EXISTS (SELECT 1 FROM workout_exercises we JOIN exercises e ON e.id = we.exercise_id WHERE we.workout_id = w.id AND LOWER(e.equipment_type) LIKE '%cardio%')`;
+const strengthExercise = `EXISTS (SELECT 1 FROM workout_exercises we JOIN exercises e ON e.id = we.exercise_id WHERE we.workout_id = w.id AND LOWER(e.equipment_type) NOT LIKE '%cardio%')`;
+const workoutType = `CASE WHEN ${cardioExercise} AND ${strengthExercise} THEN 'mixed' WHEN ${cardioExercise} THEN 'cardio' WHEN ${strengthExercise} THEN 'strength' ELSE 'unclassified' END`;
+
+type WorkoutRow = {
+  id: number; date: string; duration_minutes: number | null; workout_type: string;
+};
+export function workouts(userId: number, saved = false, filters: HistoryFilters = {}) {
+  const conditions: string[] = [];
+  const values: (string | number)[] = [userId];
+  if (filters.from) { conditions.push('w.date >= ?'); values.push(filters.from); }
+  if (filters.to) { conditions.push('w.date <= ?'); values.push(filters.to); }
+  if (filters.minMinutes !== undefined) { conditions.push('w.duration_minutes >= ?'); values.push(filters.minMinutes); }
+  if (filters.maxMinutes !== undefined) { conditions.push('w.duration_minutes <= ?'); values.push(filters.maxMinutes); }
+  if (filters.type) { conditions.push(`(${workoutType}) = ?`); values.push(filters.type); }
+  if (filters.exercise) {
+    conditions.push(`EXISTS (SELECT 1 FROM workout_exercises we JOIN exercises e ON e.id = we.exercise_id WHERE we.workout_id = w.id AND INSTR(LOWER(e.name), LOWER(?)) > 0)`);
+    values.push(filters.exercise);
+  }
+  const rows = db.prepare(`SELECT w.*, u.username AS owner_username, ${workoutType} AS workout_type FROM workouts w JOIN users u ON u.id = w.user_id
     ${saved ? 'JOIN saved_workouts s ON s.workout_id = w.id' : ''}
     WHERE ${saved ? 's.user_id = ? AND (w.user_id = s.user_id OR u.is_public = 1)' : 'w.user_id = ? AND w.is_template = 0'}
-    ORDER BY w.date DESC, COALESCE(w.start_time, '') DESC, w.id DESC`).all(userId) as { id: number }[];
+    ${conditions.length ? 'AND ' + conditions.join(' AND ') : ''}
+    ORDER BY w.date DESC, COALESCE(w.start_time, '') DESC, w.id DESC`).all(...values) as WorkoutRow[];
   const exercises = db.prepare(`SELECT we.id, e.name, eq.name AS equipment_name, we.sets, we.reps, we.weight,
     CASE WHEN LOWER(e.equipment_type) = 'cardio' AND we.weight IS NULL THEN 1 ELSE 0 END AS is_cardio
     FROM workout_exercises we JOIN exercises e ON e.id = we.exercise_id LEFT JOIN equipment eq ON eq.id = we.equipment_id WHERE we.workout_id = ? ORDER BY we.id`);
