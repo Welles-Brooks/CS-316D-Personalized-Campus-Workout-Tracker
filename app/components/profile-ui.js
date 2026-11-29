@@ -3,13 +3,10 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Avatar, AvatarPicker, Field, Icon, Notice, ResidenceField } from './profile-elements';
+import { HistoryControls } from './history-controls';
+import { api } from '@/lib/client-api';
 
-export async function api(url, method = 'GET', data) {
-  const response = await fetch(url, { method, cache: 'no-store', ...(data === undefined ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }) });
-  const result = await response.json();
-  if (!response.ok) throw new Error(result.error || 'Request failed.');
-  return result;
-}
+export { api } from '@/lib/client-api';
 function useProfile() {
   const [state, setState] = useState({ loading: true, user: null, error: '' });
   const [attempt, setAttempt] = useState(0);
@@ -43,19 +40,23 @@ export function AuthForm({ register = false }) {
     </form><p className="auth-switch">{register ? 'Already have an account?' : 'New to Wilson Fitness?'} <Link href={register ? '/login' : '/register'}>{register ? 'Log in' : 'Create an account'}</Link></p>
   </section></main>;
 }
-export function WorkoutList({ saved = false, limit }) {
+export function WorkoutList({ saved = false, limit, query = '' }) {
   const [state, setState] = useState({ loading: true, workouts: [], error: '' });
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let active = true;
-    api(`/api/profile/${saved ? 'saved-workouts' : 'workouts'}`).then(data => { if (active) setState({ loading: false, workouts: data.workouts, error: '' }); }).catch(e => { if (active) setState({ loading: false, workouts: [], error: e.message }); });
+    api(`/api/profile/${saved ? 'saved-workouts' : 'workouts'}${query ? '?' + query : ''}`).then(data => { if (active) setState({ loading: false, workouts: data.workouts, error: '' }); }).catch(e => { if (active) setState({ loading: false, workouts: [], error: e.message }); });
     return () => { active = false; };
-  }, [saved, attempt]);
+  }, [saved, attempt, query]);
   if (state.loading) return <div className="card loading-card" role="status">Loading workouts…</div>;
   if (state.error) return <div className="card"><Notice error={state.error} /><button className="button button-secondary" onClick={() => setAttempt(attempt + 1)}>Try again</button> <Link href="/login">Log in</Link></div>;
-  return <div className="workout-list">{!state.workouts.length && <div className="empty-state"><span className="empty-icon"><Icon name={saved ? 'bookmark' : 'weight'} size={28} /></span><h3>{saved ? 'No saved workouts' : 'No workouts yet'}</h3><p>{saved ? 'Workouts you save will be ready for you here.' : 'Your completed workouts will appear here once you start logging.'}</p></div>}
-    {state.workouts.slice(0, limit).map(w => <article className="card workout-card" key={w.id}>
-      <div className="workout-heading"><span className="workout-icon"><Icon name={saved ? 'bookmark' : 'weight'} size={23} /></span><div><h3><Link href={`/workouts/${w.id}`}>{new Date(`${w.date}T12:00:00`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</Link></h3><p>{w.start_time || 'Time not recorded'} · {w.location || 'Location not recorded'}</p></div><span className="pill">{w.duration_minutes == null ? 'No duration' : `${w.duration_minutes} min`}</span></div>
+  return <WorkoutCards items={state.workouts.slice(0, limit)} saved={saved} filtered={Boolean(query)} />;
+}
+export function WorkoutCards({ items, saved = false, publicView = false, filtered = false }) {
+  return <div className="workout-list">{!items.length && <div className="empty-state"><span className="empty-icon"><Icon name={saved ? 'bookmark' : 'weight'} size={28} /></span><h3>{filtered ? 'No matching workouts' : saved ? 'No saved workouts' : 'No workouts yet'}</h3><p>{filtered ? 'Try widening the date or duration range, or clear your filters.' : publicView ? 'No completed workouts to show.' : saved ? 'Workouts you save will be ready for you here.' : 'Your completed workouts will appear here once you start logging.'}</p></div>}
+    {items.map(w => <article className="card workout-card" key={w.id}>
+      <div className="workout-heading"><span className="workout-icon"><Icon name={saved ? 'bookmark' : 'weight'} size={23} /></span><div><h3>{publicView ? new Date(`${w.date}T12:00:00`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : <Link href={`/workouts/${w.id}`}>{new Date(`${w.date}T12:00:00`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</Link>}</h3>{!publicView && <p>{w.start_time || 'Time not recorded'} · {w.location || 'Location not recorded'}</p>}</div><span className="pill">{w.duration_minutes == null ? 'No duration' : `${w.duration_minutes} min`}</span></div>
+      {w.workout_type && <span className="workout-type">{w.workout_type}</span>}
       {saved && <p className="workout-owner">@{w.owner_username} <span className="dot">·</span> {w.is_template ? 'Planned workout' : 'Completed workout'}</p>}
       {w.exercises.length ? <div className="exercise-rows">{w.exercises.map(e => <div className="exercise-row" key={e.id}><div><strong>{e.name}</strong><span>{e.equipment_name || 'Equipment not recorded'}</span></div><span>{e.is_cardio ? `${e.reps ?? '—'} min` : `${e.sets ?? '—'} × ${e.reps ?? '—'} reps${e.weight == null ? '' : ` · ${e.weight} lb`}`}</span></div>)}</div> : <p className="muted">No exercises recorded.</p>}
       {(w.feel != null || w.effort != null) && <div className="workout-tags">{w.feel != null && <span>Feeling <strong>{w.feel}/10</strong></span>}{w.effort != null && <span>Effort <strong>{w.effort}/10</strong></span>}</div>}{w.notes && <p className="workout-note">{w.notes}</p>}
@@ -66,7 +67,7 @@ export function Profile() {
   const state = useProfile();
   if (!state.user) return <ProfileGate state={state} />;
   const user = state.user;
-  return <main className="page-shell"><div className="page-heading"><div><h1>My profile<span className="blue-dot">.</span></h1></div><div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}><Link className="button" href="/workouts/new">Track a workout</Link><Link className="button button-secondary" href="/workouts/templates/new">Create a workout</Link><Link className="button button-secondary" href="/profile/edit"><Icon name="edit" size={17} />Edit profile</Link></div></div>
+  return <main className="page-shell"><div className="page-heading"><div><h1>My profile<span className="blue-dot">.</span></h1></div><div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}><Link className="button" href="/workouts/new">Track a workout</Link><Link className="button button-secondary" href="/workouts/templates/new">Create a workout</Link><Link className="button button-secondary" href={`/users/${encodeURIComponent(user.username)}`}>View shared profile</Link><Link className="button button-secondary" href="/profile/edit"><Icon name="edit" size={17} />Edit profile</Link></div></div>
     <section className="card identity-card"><div className="profile-banner"><div className="banner-rings" aria-hidden="true" /></div><div className="identity-body"><div className="identity-avatar"><Avatar id={user.avatar} size={112} /></div><div className="identity-name"><h2>{user.full_name}</h2><p>@{user.username}</p></div><span className="residence-pill"><Icon name="pin" size={16} />{user.address || 'Residence not set'}</span></div></section>
     <div className="overview-grid"><section className="card goals-card"><span className="section-icon"><Icon name="target" size={23} /></span><h2>My fitness goals</h2><p className="goals-text">{user.fitness_goals || 'No fitness goals set.'}</p></section><section className="card preferences-card"><div className="section-title"><h2>My fitness rhythm</h2><Icon name="weight" size={20} /></div><dl><div><dt><Icon name="user" size={18} />Experience</dt><dd>{user.experience_level || 'Not set yet'}</dd></div><div><dt><Icon name="history" size={18} />Workout length</dt><dd>{user.preferred_workout_minutes ? <>{user.preferred_workout_minutes}<small> min</small></> : 'Not set yet'}</dd></div><div><dt><Icon name="calendar" size={18} />Weekly goal</dt><dd>{user.workouts_per_week ? <>{user.workouts_per_week}<small> workouts / week</small></> : 'Not set yet'}</dd></div></dl></section></div>
     <section className="profile-section"><div className="section-heading"><div><h2>Recent workouts</h2></div><Link className="text-link" href="/history">View history<Icon name="arrow" size={17} /></Link></div><WorkoutList limit={2} /></section>
@@ -105,8 +106,9 @@ export function Security() {
   if (!state.user) return <ProfileGate state={state} />;
   return <main className="page-shell edit-shell"><Link className="back-link" href="/profile"><Icon name="back" size={16} />Back to profile</Link><div className="page-heading"><div><span className="eyebrow">ACCOUNT SETTINGS</span><h1>Stay secure<span className="blue-dot">.</span></h1></div></div><form className="card form-section" onSubmit={submit}><h2>Change password</h2><Field label="Current password" name="current_password" type="password" required autoComplete="current-password" /><div className="form-grid"><Field label="New password" name="new_password" type="password" minLength={8} required autoComplete="new-password" /><Field label="Confirm new password" name="confirm_password" type="password" minLength={8} required autoComplete="new-password" /></div><p className="field-footnote">Use at least 8 characters (at most 72 UTF-8 bytes).</p><Notice error={error} message={message} /><button className="button" disabled={pending}>{pending ? 'Changing…' : 'Update password'}</button></form></main>;
 }
-export function History() {
-  return <main className="page-shell"><Link className="back-link" href="/profile"><Icon name="back" size={16} />Back to profile</Link><div className="page-heading"><div><h1>Workout history<span className="blue-dot">.</span></h1><p>Newest workouts first.</p></div></div><WorkoutList /></main>;
+export function History({ initialQuery = '' }) {
+  const router = useRouter();
+  return <main className="page-shell"><Link className="back-link" href="/profile"><Icon name="back" size={16} />Back to profile</Link><div className="page-heading"><div><h1>Workout history<span className="blue-dot">.</span></h1><p>Newest workouts first.</p></div></div><HistoryControls key={initialQuery} query={initialQuery} onApply={query => router.push(query ? `/history?${query}` : '/history')} /><WorkoutList key={initialQuery} query={initialQuery} /></main>;
 }
 export function SavedWorkouts() {
   return <main className="page-shell"><Link className="back-link" href="/profile"><Icon name="back" size={16} />Back to profile</Link><div className="page-heading"><div><h1>Saved workouts<span className="blue-dot">.</span></h1></div></div><WorkoutList saved /></main>;
