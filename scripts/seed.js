@@ -138,9 +138,9 @@ const workouts = [
     user: 'carlielifts', date: '2026-11-07', start_time: '17:30', duration_minutes: 60, location: 'Wilson Rec Center',
     feel: null, effort: null, notes: 'Planned upper body day. Come join!', is_template: 1,
     exercises: [
-      ['Barbell Bench Press', 4, 8, 160],
-      ['Lat Pulldown', 4, 10, 125],
-      ['Dumbbell Shoulder Press', 3, 10, 40],
+      ['Barbell Bench Press', 4, 8, null],
+      ['Lat Pulldown', 4, 10, null],
+      ['Dumbbell Shoulder Press', 3, 10, null],
     ],
   },
 ];
