@@ -17,6 +17,7 @@ export function Icon({ name, size = 20, ...props }) {
     calendar: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M7 2v6M17 2v6M3 11h18M8 15h2M14 15h2" /></>,
     bookmark: <path d="M6 3h12v19l-6-4-6 4z" />,
     check: <path d="m5 12 4 4L19 6" />,
+    lock: <><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></>,
     logout: <><path d="M9 4H4v16h5M10 12h12m-5-5 5 5-5 5" /></>,
     shield: <><path d="M12 2 3 6v6c0 5 9 10 9 10s9-5 9-10V6z" /><path d="m8 12 3 3 5-6" /></>,
   };
