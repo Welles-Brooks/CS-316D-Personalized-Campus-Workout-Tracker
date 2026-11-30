@@ -68,6 +68,8 @@ const savedMatches = (userId: number, sig: string) =>
      WHERE s.user_id = ? AND (w.user_id = s.user_id OR u.is_public = 1)`
   ).all(userId) as { id: number }[]).map(r => r.id).filter(id => signatureOf(id) === sig);
 
+export const isWorkoutSaved = (wid: number, userId: number) => savedMatches(userId, signatureOf(wid)).length > 0;
+
 export const insertWorkout = db.transaction((userId: number, v: ParsedWorkout, isTemplate: boolean): number => {
   if (isTemplate && savedMatches(userId, signature(v.exercises)).length) throw new ApiError(409, 'Already saved.');
   const res = db.prepare(

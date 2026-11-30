@@ -1,4 +1,5 @@
 import db from './db';
+import { isWorkoutSaved } from './workouts-api';
 
 // Search users (excluding blocked users and self)
 export function searchUsers(currentUserId: number, query: string) {
@@ -142,6 +143,8 @@ export function getSocialFeed(userId: number) {
       exercises,
       comments,
       user_is_attending: attendees.some((a: any) => a.id === userId),
+      is_own: w.user_id === userId,
+      is_saved: isWorkoutSaved(w.id, userId),
     };
   });
 }

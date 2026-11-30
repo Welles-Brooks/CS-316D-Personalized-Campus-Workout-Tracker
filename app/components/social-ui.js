@@ -137,6 +137,19 @@ export default function SocialUI() {
     }
   }
 
+  async function handleSaveWorkout(workoutId) {
+    setError('');
+    setMessage('');
+    try {
+      const res = await api(`/api/workouts/${workoutId}/save`, 'POST', {});
+      setMessage(res.existed ? 'Already saved.' : 'Workout saved to your profile.');
+      const feedData = await api('/api/social/feed');
+      setFeed(feedData.feed || []);
+    } catch (e) {
+      setError(e.message);
+    }
+  }
+
   async function handlePostComment(workoutId) {
     const text = commentInputs[workoutId]?.trim();
     if (!text) return;
@@ -280,14 +293,27 @@ export default function SocialUI() {
                   <span className="muted" style={{ fontSize: 13 }}>
                     {w.attendees.length ? `${w.attendees.length} joined this workout` : 'No workout buddies yet'}
                   </span>
-                  <button
-                    type="button"
-                    className={`button button-small ${w.user_is_attending ? 'button-secondary' : ''}`}
-                    onClick={() => handleToggleJoin(w.id)}
-                  >
-                    <Icon name="check" size={14} />
-                    {w.user_is_attending ? 'Leave workout' : 'Join workout'}
-                  </button>
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    {!w.is_own && Boolean(w.owner_is_public) && (
+                      <button
+                        type="button"
+                        className="button button-small button-secondary"
+                        disabled={w.is_saved}
+                        onClick={() => handleSaveWorkout(w.id)}
+                      >
+                        <Icon name={w.is_saved ? 'check' : 'bookmark'} size={14} />
+                        {w.is_saved ? 'Already saved' : 'Save workout'}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className={`button button-small ${w.user_is_attending ? 'button-secondary' : ''}`}
+                      onClick={() => handleToggleJoin(w.id)}
+                    >
+                      <Icon name="check" size={14} />
+                      {w.user_is_attending ? 'Leave workout' : 'Join workout'}
+                    </button>
+                  </div>
                 </div>
 
                 {/* Comment Thread */}
