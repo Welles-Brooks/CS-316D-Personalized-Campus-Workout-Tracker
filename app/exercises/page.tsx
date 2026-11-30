@@ -75,130 +75,187 @@ const types = db.prepare(`
     JSON.stringify(wilsonExerciseNames)
 ) as { equipment_type: string }[];
 
+  const formatLabel = (value: string) =>
+    value
+      .split(" ")
+      .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+      .join(" ");
+
+  const fieldStyle =
+    "w-full rounded-lg border border-[#dce2ed] bg-white px-4 py-3 text-sm outline-none focus:border-[#1745b5]";
+
   return (
-    <main style={{ padding: "40px" }}>
-      <h1>Wilson Recreation Center Exercise Library</h1>
-      <p>Find exercises by name, muscle group, or equipment type.</p>
+    <main className="page-shell">
 
-      <form
-        action="/exercises"
-        method="GET"
-        style={{
-          display: "flex",
-          gap: "12px",
-          marginTop: "24px",
-          flexWrap: "wrap",
-        }}
-      >
-        <input
-          name="search"
-          placeholder="Search exercises..."
-          defaultValue={search}
-          style={{ padding: "10px", border: "1px solid gray" }}
-        />
+      <header className="page-heading">
+        <div>
+          <span className="eyebrow">
+            WILSON RECREATION CENTER
+          </span>
 
-        <select name="muscle" defaultValue={muscle}>
-          <option value="">All muscle groups</option>
-          {muscles.map((m) => (
-            <option key={m.muscle_group} value={m.muscle_group}>
-              {m.muscle_group
-                .split(" ")
-                .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-                .join(" ")}
-            </option>
-          ))}
-        </select>
+          <h1>
+            Exercise Library<span className="blue-dot">.</span>
+          </h1>
 
-        <select name="type" defaultValue={type}>
-          <option value="">All equipment types</option>
-          {types.map((t) => (
-            <option key={t.equipment_type} value={t.equipment_type}>
-              {t.equipment_type
-                .split(" ")
-                .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-                .join(" ")}
-            </option>
-          ))}
-        </select>
-
-        <button type="submit" style={{ padding: "10px 20px" }}>
-          Search
-        </button>
-      </form>
-
-      <h2 style={{ marginTop: "30px" }}>
-        Exercise Directory ({exercises.length})
-      </h2>
-
-      {exercises.length === 0 && (
-        <p>No exercises match your search.</p>
-      )}
-
-      
-  {exercises.map((exercise) => {
-    const content = (
-      <>
-        <h3
-          style={{
-            marginTop: 0,
-            marginBottom: "12px",
-            fontSize: "22px",
-            fontWeight: 700,
-          }}
-        >
-          {exercise.name}
-        </h3>
-
-        <p>Muscle group: {exercise.muscle_group}</p>
-        <p>Equipment type: {exercise.equipment_type}</p>
-        <p>
-          Equipment: {exercise.equipment_name ?? "None specified"}
-        </p>
-
-        {exercise.description && <p>{exercise.description}</p>}
-
-        {exercise.equipment_id !== null && (
-          <p
-            style={{
-              color: "#012169",
-              fontWeight: 600,
-              marginBottom: 0,
-            }}
-          >
-            View Equipment →
+          <p className="muted mt-3">
+            Explore exercises by muscle group and available
+            equipment at Wilson.
           </p>
+        </div>
+      </header>
+
+      <section className="card p-6 mb-8">
+        <span className="eyebrow">FIND YOUR EXERCISE</span>
+
+        <h2 className="text-xl font-semibold mt-2 mb-5">
+          Search &amp; Filter
+        </h2>
+
+        <form
+          action="/exercises"
+          method="GET"
+          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_auto] gap-4 items-end"
+        >
+          <label className="block">
+            <span className="block text-sm font-medium mb-2">
+              Exercise name
+            </span>
+
+            <input
+              name="search"
+              placeholder="Search exercises..."
+              defaultValue={search}
+              className={fieldStyle}
+            />
+          </label>
+
+          <label className="block">
+            <span className="block text-sm font-medium mb-2">
+              Muscle group
+            </span>
+
+            <select
+              name="muscle"
+              defaultValue={muscle}
+              className={fieldStyle}
+            >
+              <option value="">All muscle groups</option>
+
+              {muscles.map(m => (
+                <option
+                  key={m.muscle_group}
+                  value={m.muscle_group}
+                >
+                  {formatLabel(m.muscle_group)}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="block">
+            <span className="block text-sm font-medium mb-2">
+              Equipment type
+            </span>
+
+            <select
+              name="type"
+              defaultValue={type}
+              className={fieldStyle}
+            >
+              <option value="">All equipment types</option>
+
+              {types.map(t => (
+                <option
+                  key={t.equipment_type}
+                  value={t.equipment_type}
+                >
+                  {formatLabel(t.equipment_type)}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <button
+            type="submit"
+            className="rounded-lg bg-[#1745b5] px-6 py-3 text-sm font-semibold text-white hover:bg-[#12368e] transition-colors"
+          >
+            Search
+          </button>
+        </form>
+
+        {(search || muscle || type) && (
+          <Link
+            href="/exercises"
+            className="text-link inline-block mt-4"
+          >
+            Clear all filters
+          </Link>
         )}
-      </>
-    );
+      </section>
 
-    const cardStyle = {
-      display: "block",
-      border: "1px solid #ccc",
-      borderRadius: "10px",
-      padding: "20px",
-      marginTop: "15px",
-      textDecoration: "none",
-      color: "inherit",
-      backgroundColor: "transparent",
-    };
+      <section>
+        <div className="section-heading">
+          <div>
+            <span className="eyebrow">EXPLORE THE LIBRARY</span>
+            <h2>Exercise Directory ({exercises.length})</h2>
+          </div>
+        </div>
 
-    return exercise.equipment_id !== null ? (
-      <Link
-        key={exercise.id}
-        href={`/equipment/${exercise.equipment_id}`}
-        style={{
-          ...cardStyle,
-          cursor: "pointer",
-        }}
-      >
-        {content}
-      </Link>
-    ) : (
-      <div key={exercise.id} style={cardStyle}>
-        {content}
-      </div>
-    );
-  })}
+        {exercises.length === 0 ? (
+          <div className="empty-state">
+            <h3>No exercises found</h3>
+            <p>Try changing your search or filters.</p>
+
+            <Link href="/exercises" className="text-link">
+              View all exercises
+            </Link>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+
+            {exercises.map(exercise => (
+              <Link
+                key={exercise.id}
+                href={`/exercises/${exercise.id}`}
+                className="card p-6 flex flex-col hover:border-[#7194df] transition-colors"
+              >
+                <div className="flex flex-wrap gap-2 mb-4">
+                  <span className="rounded-full bg-[#e8efff] px-3 py-1.5 text-xs font-semibold text-[#1745b5]">
+                    {exercise.muscle_group}
+                  </span>
+
+                  <span className="rounded-full bg-[#f6f7fb] px-3 py-1.5 text-xs text-[#596a84]">
+                    {exercise.equipment_type}
+                  </span>
+                </div>
+
+                <h3 className="text-lg font-semibold text-[#102555] mb-4">
+                  {exercise.name}
+                </h3>
+
+                <div className="mb-5">
+                  <p className="text-xs muted mb-1">
+                    Equipment
+                  </p>
+
+                  <p className="text-sm font-medium">
+                    {exercise.equipment_name ?? "None specified"}
+                  </p>
+                </div>
+
+                <div className="mt-auto border-t border-[#e5e9f1] pt-4 flex items-center justify-between">
+                  <span className="text-link">
+                    View Exercise Details
+                  </span>
+
+                  <span className="text-[#1745b5]">→</span>
+                </div>
+              </Link>
+            ))}
+
+          </div>
+        )}
+      </section>
 
     </main>
   );

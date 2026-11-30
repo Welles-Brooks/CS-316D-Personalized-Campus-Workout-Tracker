@@ -1,36 +1,36 @@
-exercise_id,name,primary_muscle_group,description,data_status
-1,Smith Machine Squat,Quadriceps,,Illustrative exercise association; verify before publication
-2,Smith Machine Bench Press,Chest,,Illustrative exercise association; verify before publication
-3,Barbell Back Squat,Quadriceps,,Illustrative exercise association; verify before publication
-4,Lat Pulldown,Back,,Illustrative exercise association; verify before publication
-5,Seated Row,Back,,Illustrative exercise association; verify before publication
-6,Pec Deck Fly,Chest,,Illustrative exercise association; verify before publication
-7,Leg Press,Quadriceps,,Illustrative exercise association; verify before publication
-8,Leg Extension,Quadriceps,,Illustrative exercise association; verify before publication
-9,Leg Curl,Hamstrings,,Illustrative exercise association; verify before publication
-10,Prone Leg Curl,Hamstrings,,Illustrative exercise association; verify before publication
-11,Machine Shoulder Press,Shoulders,,Illustrative exercise association; verify before publication
-12,Cable Triceps Pushdown,Triceps,,Illustrative exercise association; verify before publication
-13,Cable Biceps Curl,Biceps,,Illustrative exercise association; verify before publication
-14,Machine Chest Press,Chest,,Illustrative exercise association; verify before publication
-15,Machine Abdominal Crunch,Core,,Illustrative exercise association; verify before publication
-16,Machine Hip Thrust,Glutes,,Illustrative exercise association; verify before publication
-17,Assisted Pull-Up,Back,,Illustrative exercise association; verify before publication
-18,Hack Squat,Quadriceps,,Illustrative exercise association; verify before publication
-19,Standing Calf Raise,Calves,,Illustrative exercise association; verify before publication
-20,Machine Lateral Raise,Shoulders,,Illustrative exercise association; verify before publication
-21,Machine Biceps Curl,Biceps,,Illustrative exercise association; verify before publication
-22,Machine Triceps Extension,Triceps,,Illustrative exercise association; verify before publication
-23,Machine Back Extension,Lower Back,Extend the torso using the back extension machine with controlled movement.,Illustrative exercise association; verify before publication
-24,Bench Crunch,Abdominals,An abdominal crunch performed on an exercise bench.,Illustrative exercise association; verify before publication
-25,Decline Dumbbell Bench Press,Chest,A dumbbell chest press performed on a decline bench.,Illustrative exercise association; verify before publication
-26,Machine Decline Chest Press,Chest,A chest pressing exercise using a decline press machine.,Illustrative exercise association; verify before publication
-27,Machine Glute Kickback,Glutes,A resistance exercise targeting the gluteal muscles.,Illustrative exercise association; verify before publication
-28,Glute-Ham Raise,Hamstrings,A bodyweight exercise targeting the hamstrings and glutes.,Illustrative exercise association; verify before publication
-29,Hip Abduction,Hip Abductors,A resistance exercise moving the legs outward.,Illustrative exercise association; verify before publication
-30,Hip Adduction,Hip Adductors,A resistance exercise moving the legs inward.,Illustrative exercise association; verify before publication
-31,Machine Incline Chest Press,Chest,An incline chest press performed using a resistance machine.,Illustrative exercise association; verify before publication
-32,Kettlebell Swing,Glutes,A hip-hinge exercise performed with a kettlebell.,Illustrative exercise association; verify before publication
-33,Seated Shoulder Press,Shoulders,An overhead pressing exercise performed while seated.,Illustrative exercise association; verify before publication
-34,Preacher Curl,Biceps,A biceps curl performed with the upper arms supported.,Illustrative exercise association; verify before publication
-35,Machine Row,Back,A resistance rowing exercise targeting the back muscles.,Illustrative exercise association; verify before publication
+exercise_id,name,primary_muscle_group,description
+1,Smith Machine Squat,Quadriceps,"Set the bar at shoulder height and adjust the safety stops. Stand with your feet shoulder-width apart and the bar across your upper back. Bend your knees and hips to lower into a squat, then push through your feet to stand."
+2,Smith Machine Bench Press,Chest,"Position a Flat Bench beneath the Smith Machine and adjust the safety stops. Lie on the bench and grip the bar slightly wider than shoulder-width. Lower the bar toward your chest, then press upward with control."
+3,Barbell Back Squat,Quadriceps,"Set a barbell on the Squat Rack at shoulder height and secure any weight plates. Position the bar across your upper back and step away from the rack. Bend your hips and knees, then push through your feet to return to standing."
+4,Lat Pulldown,Back,Adjust the thigh pads and grip the overhead bar. Pull the bar toward your upper chest while keeping your torso stable. Slowly extend your arms to return to the starting position.
+5,Seated Row,Back,Adjust the seat or foot supports and grasp the handles. Pull the handles toward your torso while keeping your back neutral. Slowly extend your arms without rounding your back.
+6,Pec Deck Fly,Chest,Adjust the seat so the handles align with your chest. Bring your arms together in front of your body with a slight bend in your elbows. Slowly return to the starting position.
+7,Leg Press,Quadriceps,Sit with your back supported and place your feet shoulder-width apart on the platform. Lower the platform by bending your knees within a comfortable range. Press upward without locking your knees.
+8,Leg Extension,Quadriceps,Adjust the seat and position the padded lever above your ankles. Extend your knees to raise the pad. Slowly lower the weight to the starting position.
+9,Leg Curl,Hamstrings,"Adjust the machine so your knees align with its pivot point. Position your legs against the resistance pad. Bend your knees against the resistance, then slowly straighten them."
+10,Prone Leg Curl,Hamstrings,"Lie face down with your knees aligned with the machine pivot. Position the resistance pad behind your lower legs. Curl your heels toward your glutes, then slowly lower them."
+11,Machine Shoulder Press,Shoulders,Adjust the seat so the handles are near shoulder height. Press the handles overhead while keeping your back supported. Slowly lower the handles to shoulder height.
+12,Cable Triceps Pushdown,Triceps,Attach a suitable rope or bar to the upper pulley of the Cable Station. Keep your elbows close to your torso and extend your arms downward. Slowly bend your elbows to return to the starting position.
+13,Cable Biceps Curl,Biceps,"Attach a suitable handle or bar to the lower pulley of the Cable Station. Stand upright with your elbows close to your sides. Curl the attachment upward, then slowly lower it."
+14,Machine Chest Press,Chest,Adjust the seat so the handles align with your chest. Press the handles forward while keeping your back supported. Slowly return the handles toward your chest.
+15,Machine Abdominal Crunch,Core,Adjust the seat and resistance pads according to the machine design. Contract your abdominal muscles to curl your torso forward. Slowly return to the starting position.
+16,Machine Hip Thrust,Glutes,Position yourself in the machine and secure the resistance pad across your hips. Push through your feet to extend your hips. Lower your hips slowly without excessively arching your lower back.
+17,Assisted Pull-Up,Back,Select an appropriate assistance level and position yourself on the support platform. Grip the overhead handles and pull your body upward. Slowly lower yourself until your arms are extended.
+18,Hack Squat,Quadriceps,"Position your shoulders and back against the machine pads. Place your feet securely on the platform and release the safety mechanism. Bend your knees and hips, then press upward with control."
+19,Standing Calf Raise,Calves,Position the balls of your feet on the platform and adjust the support pads. Raise your heels by contracting your calf muscles. Slowly lower your heels through a comfortable range.
+20,Machine Lateral Raise,Shoulders,Adjust the seat and position your arms against the resistance pads. Raise your arms outward toward shoulder height. Slowly lower them without shrugging your shoulders.
+21,Machine Biceps Curl,Biceps,Adjust the seat and rest your upper arms against the support pad. Curl the handles toward your shoulders. Slowly extend your arms to return to the starting position.
+22,Machine Triceps Extension,Triceps,Adjust the seat and position your arms against the machine supports. Extend your elbows against the resistance. Slowly return to the starting position.
+23,Machine Back Extension,Lower Back,Adjust the seat and resistance pad to support your body. Extend your torso against the resistance to a neutral upright position. Slowly return without excessively arching your back.
+24,Bench Crunch,Abdominals,Lie on the Ab Bench and secure your feet if supports are provided. Contract your abdominal muscles to lift your shoulders toward your hips. Slowly lower your upper body without pulling on your neck.
+25,Decline Dumbbell Bench Press,Chest,Select appropriate Dumbbells and secure yourself on the Decline Bench. Hold the dumbbells near your chest and press them upward. Slowly lower them to chest level.
+26,Machine Decline Chest Press,Chest,Adjust the seat so the handles align with your lower chest. Press the handles forward along the machine's guided path. Slowly return to the starting position.
+27,Machine Glute Kickback,Glutes,Position yourself against the machine supports and place one foot against the resistance pad. Extend your hip backward while keeping your torso stable. Slowly return and repeat on the other side.
+28,Glute-Ham Raise,Hamstrings,Secure your feet and position your thighs against the support pad. Lower your torso with control while maintaining a neutral spine. Contract your hamstrings and glutes to return to the starting position.
+29,Hip Abduction,Hip Abductors,Sit in the machine with the pads against the outside of your legs. Move your knees outward against the resistance. Slowly bring your legs back together.
+30,Hip Adduction,Hip Adductors,Sit in the machine with the pads against the inside of your legs. Bring your knees together against the resistance. Slowly return to a comfortable starting position.
+31,Machine Incline Chest Press,Chest,Adjust the seat so the handles align with your upper chest. Press the handles upward and forward along the guided path. Slowly lower them to the starting position.
+32,Kettlebell Swing,Glutes,"Select an appropriate Kettlebell and stand with your feet shoulder-width apart. Hinge at your hips and swing the kettlebell between your legs. Drive your hips forward to swing it toward chest height, then repeat with control."
+33,Seated Shoulder Press,Shoulders,"Use the Military Bench with suitable Dumbbells if the bench design permits. Sit upright and hold the weights at shoulder height. Press overhead, then slowly lower the weights."
+34,Preacher Curl,Biceps,"Select an appropriate EZ Curl Bar or Dumbbell. Rest your upper arms against the Preacher Bench pad. Curl the weight upward, then slowly lower it without locking your elbows."
+35,Machine Row,Back,Adjust the seat and chest support so you can comfortably reach the handles. Pull the handles toward your torso while keeping your chest supported. Slowly extend your arms to return to the starting position.

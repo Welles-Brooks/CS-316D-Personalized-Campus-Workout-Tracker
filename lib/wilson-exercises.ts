@@ -21,5 +21,17 @@ export const wilsonExerciseNames = [
   "Machine Lateral Raise",
   "Machine Biceps Curl",
   "Machine Triceps Extension",
-  "Machine Back Extension"
+  "Machine Back Extension",
+  "Bench Crunch",
+  "Decline Dumbbell Bench Press",
+  "Machine Decline Chest Press",
+  "Machine Glute Kickback",
+  "Glute-Ham Raise",
+  "Hip Abduction",
+  "Hip Adduction",
+  "Machine Incline Chest Press",
+  "Kettlebell Swing",
+  "Seated Shoulder Press",
+  "Preacher Curl",
+  "Machine Row"
 ];

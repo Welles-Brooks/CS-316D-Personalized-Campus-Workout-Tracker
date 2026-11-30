@@ -31,5 +31,11 @@ export const wilsonNames = [
   "Shoulder Press",
   "Smith Machine",
   "Squat Rack",
-  "Triceps Extension Machine"
+  "Triceps Extension Machine",
+  "Dumbbells",
+  "Barbells",
+  "Weight Plates",
+  "Cable Attachments",
+  "EZ Curl Bars",
+  "Kettlebells"
 ];

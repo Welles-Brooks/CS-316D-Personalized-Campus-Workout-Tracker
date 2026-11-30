@@ -6,7 +6,7 @@ const Database = require('better-sqlite3');
 const bcrypt = require('bcryptjs');
 const path = require('path');
 
-const db = new Database(path.join('data', 'app.db'));
+const db = new Database(process.env.FITNESS_DB_PATH || path.join('data', 'app.db'));
 db.pragma('foreign_keys = ON');
 
 const PASSWORD = 'password123'; // every fake user logs in with this

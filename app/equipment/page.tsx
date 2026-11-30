@@ -29,7 +29,7 @@ export default async function EquipmentPage({
     `SELECT *
      FROM equipment
      WHERE name IN (
-       SELECT name FROM json_each(?)
+       SELECT value FROM json_each(?)
      )
        AND name LIKE ?
        AND (? = '' OR LOWER(type) = LOWER(?))
@@ -51,98 +51,160 @@ export default async function EquipmentPage({
   `)
   .all(JSON.stringify(wilsonNames)) as { type: string }[];
 
+  const formatLabel = (value: string) =>
+    value
+      .split(" ")
+      .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+      .join(" ");
+
+  const fieldStyle =
+    "w-full rounded-lg border border-[#dce2ed] bg-white px-4 py-3 text-sm outline-none focus:border-[#1745b5]";
+
   return (
-    <main style={{ padding: "41px" }}>
-      <h1>Wilson Recreation Center Equipment</h1>
-      <p>Browse and search the equipment available at Wilson.</p>
+    <main className="page-shell">
 
-      <form
-        action="/equipment"
-        method="GET"
-        style={{ display: "flex", gap: "12px", marginTop: "24px" }}
-      >
-        <input
-          type="text"
-          name="search"
-          placeholder="Search equipment..."
-          defaultValue={search}
-          style={{ padding: "10px", border: "1px solid gray" }}
-        />
+      <header className="page-heading">
+        <div>
+          <span className="eyebrow">
+            WILSON RECREATION CENTER
+          </span>
 
-        <select
-          name="type"
-          defaultValue={type}
-          style={{ padding: "10px", border: "1px solid gray" }}
+          <h1>
+            Equipment Library<span className="blue-dot">.</span>
+          </h1>
+
+          <p className="muted mt-3">
+            Explore the strength machines, free weights,
+            and training equipment available at Wilson.
+          </p>
+        </div>
+      </header>
+
+      <section className="card p-6 mb-8">
+        <span className="eyebrow">FIND YOUR EQUIPMENT</span>
+
+        <h2 className="text-xl font-semibold mt-2 mb-5">
+          Search &amp; Filter
+        </h2>
+
+        <form
+          action="/equipment"
+          method="GET"
+          className="grid grid-cols-1 md:grid-cols-[1.5fr_1fr_auto] gap-4 items-end"
         >
-          <option value="">All equipment types</option>
-          {categories.map((category) => (
-            <option key={category.type} value={category.type}>
-                {category.type
-                .split(" ")
-                .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-                .join(" ")}
-            </option>
-            ))}
-        </select>
+          <label className="block">
+            <span className="block text-sm font-medium mb-2">
+              Equipment name
+            </span>
 
-        <button type="submit" style={{ padding: "10px 20px" }}>
-          Search
-        </button>
-      </form>
+            <input
+              type="text"
+              name="search"
+              placeholder="Search equipment..."
+              defaultValue={search}
+              className={fieldStyle}
+            />
+          </label>
 
-      <h2 style={{ marginTop: "30px" }}>
-        Equipment Directory ({equipment.length})
-      </h2>
+          <label className="block">
+            <span className="block text-sm font-medium mb-2">
+              Equipment type
+            </span>
 
-      {equipment.length === 0 && (
-        <p>No equipment matches your search.</p>
-      )}
+            <select
+              name="type"
+              defaultValue={type}
+              className={fieldStyle}
+            >
+              <option value="">All equipment types</option>
 
-      
-    {equipment.map((item) => (
-      <Link
-        key={item.id}
-        href={`/equipment/${item.id}`}
-        style={{
-          display: "block",
-          border: "1px solid #ccc",
-          borderRadius: "10px",
-          padding: "20px",
-          marginTop: "15px",
-          textDecoration: "none",
-          color: "inherit",
-          backgroundColor: "transparent",
-          cursor: "pointer",
-        }}
-      >
-        <h3
-          style={{
-            marginTop: 0,
-            marginBottom: "12px",
-            fontSize: "22px",
-            fontWeight: 700,
-          }}
-        >
-          {item.name}
-        </h3>
+              {categories.map(category => (
+                <option
+                  key={category.type}
+                  value={category.type}
+                >
+                  {formatLabel(category.type)}
+                </option>
+              ))}
+            </select>
+          </label>
 
-        <p>Type: {item.type}</p>
+          <button
+            type="submit"
+            className="rounded-lg bg-[#1745b5] px-6 py-3 text-sm font-semibold text-white hover:bg-[#12368e] transition-colors"
+          >
+            Search
+          </button>
+        </form>
 
-        {item.description && (
-          <p>{item.description}</p>
+        {(search || type) && (
+          <Link
+            href="/equipment"
+            className="text-link inline-block mt-4"
+          >
+            Clear all filters
+          </Link>
         )}
+      </section>
 
-        <p
-          style={{
-            color: "#012169",
-            fontWeight: 600,
-            marginBottom: 0,
-          }}
-        >
-          View Equipment Details →
-        </p>
-      </Link>
-    ))}
+      <section>
+        <div className="section-heading">
+          <div>
+            <span className="eyebrow">
+              EXPLORE THE WEIGHT ROOM
+            </span>
+
+            <h2>
+              Equipment Directory ({equipment.length})
+            </h2>
+          </div>
+        </div>
+
+        {equipment.length === 0 ? (
+          <div className="empty-state">
+            <h3>No equipment found</h3>
+            <p>Try changing your search or filters.</p>
+
+            <Link href="/equipment" className="text-link">
+              View all equipment
+            </Link>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+
+            {equipment.map(item => (
+              <Link
+                key={item.id}
+                href={`/equipment/${item.id}`}
+                className="card p-6 flex flex-col hover:border-[#7194df] transition-colors"
+              >
+                <div className="flex flex-wrap gap-2 mb-4">
+                  <span className="rounded-full bg-[#e8efff] px-3 py-1.5 text-xs font-semibold text-[#1745b5]">
+                    {formatLabel(item.type)}
+                  </span>
+                </div>
+
+                <h3 className="text-lg font-semibold text-[#102555] mb-3">
+                  {item.name}
+                </h3>
+
+                <p className="muted text-sm leading-relaxed mb-5">
+                  {item.description || "No description available."}
+                </p>
+
+                <div className="mt-auto border-t border-[#e5e9f1] pt-4 flex items-center justify-between">
+                  <span className="text-link">
+                    View Equipment Details
+                  </span>
+
+                  <span className="text-[#1745b5]">→</span>
+                </div>
+              </Link>
+            ))}
+
+          </div>
+        )}
+      </section>
 
     </main>
   );

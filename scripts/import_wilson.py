@@ -1,11 +1,12 @@
 
 import csv
+import os
 import sqlite3
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "import-data"
-DB_PATH = ROOT / "data" / "app.db"
+DB_PATH = Path(os.environ.get("FITNESS_DB_PATH") or (ROOT / "data" / "app.db"))
 
 
 def read_csv(filename):
