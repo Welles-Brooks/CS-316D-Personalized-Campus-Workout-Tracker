@@ -67,12 +67,24 @@ profile = await request(`/api/users/${owner.username}`, 'GET', undefined, 200, f
 assert.equal(profile.stats.friend_count, 1, 'Reciprocal friendship rows count once.');
 assert.equal((await request('/api/social/friends')).friends.filter(f => f.id === visitor.id).length, 1);
 await request('/api/social/privacy', 'PATCH', { is_public: false });
-await request(`/api/users/${owner.username}`, 'GET', undefined, 404, false);
-await request(`/api/users/${owner.username}`); // Owner preview is allowed.
+const signedOutProfile = await request(`/api/users/${owner.username}`, 'GET', undefined, 200, false);
+assert.equal(signedOutProfile.restricted, true);
+assert.equal(signedOutProfile.friendship, 'signed-out');
+assert.equal((await request(`/api/users/${owner.username}`)).friendship, 'self');
 cookie = visitor.cookie;
-await request(`/api/users/${owner.username}`); // Friends-only policy matches Social.
+assert.equal((await request(`/api/users/${owner.username}`)).friendship, 'friends');
 const stranger = await register('bonus_stranger');
-await request(`/api/users/${owner.username}`, 'GET', undefined, 404);
+const restricted = await request(`/api/users/${owner.username}?type=strength`);
+assert.deepEqual(restricted, {
+  restricted: true,
+  friendship: 'can-add',
+  user: { id: owner.id, username: owner.username, full_name: owner.full_name, avatar: owner.avatar, is_public: 0 },
+});
+await request('/api/social/friends', 'POST', { friendId: restricted.user.id });
+const added = await request(`/api/users/${owner.username}`);
+assert.equal(added.friendship, 'friends');
+assert.equal(added.restricted, false);
+await request('/api/social/friends', 'DELETE', { friendId: restricted.user.id });
 cookie = owner.cookie;
 await request('/api/social/privacy', 'PATCH', { is_public: true });
 await request('/api/social/block', 'POST', { userId: visitor.id });
