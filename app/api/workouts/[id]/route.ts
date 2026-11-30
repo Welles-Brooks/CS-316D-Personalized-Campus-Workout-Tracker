@@ -29,3 +29,19 @@ export async function PATCH(request: Request, { params }: Ctx) {
     return json({ workout: getWorkout(id, user.id) });
   });
 }
+
+export async function DELETE(_: Request, { params }: Ctx) {
+  return handle(async () => {
+    const user = await requireUser();
+    const id = await workoutId(params);
+    const row = db.prepare('SELECT user_id, is_template FROM workouts WHERE id = ?').get(id) as any;
+    if (!row) throw new ApiError(404, 'Workout not found.');
+    if (row.user_id !== user.id) throw new ApiError(403, 'You can only delete your own workouts.');
+    if (row.is_template) throw new ApiError(400, 'Only tracked workouts can be deleted.');
+    db.transaction(() => {
+      db.prepare('DELETE FROM saved_workouts WHERE workout_id = ?').run(id);
+      db.prepare('DELETE FROM workouts WHERE id = ?').run(id);
+    })();
+    return json({ success: true });
+  });
+}

@@ -148,6 +148,8 @@ export function WorkoutDetail() {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [log, setLog] = useState({ feel: '', effort: '', notes: '' });
+  const [deleting, setDeleting] = useState(false);
+  const router = useRouter();
 
   function show(workout) {
     setW(workout);
@@ -165,6 +167,15 @@ export function WorkoutDetail() {
     catch (e) { setError(e.message); }
   }
   const refresh = async () => show((await api(`/api/workouts/${id}`)).workout);
+
+  async function deleteWorkout() {
+    if (!window.confirm('Permanently delete this workout and its comments?')) return;
+    setDeleting(true); setError(''); setMessage('');
+    try {
+      await api(`/api/workouts/${id}`, 'DELETE');
+      router.replace('/history'); router.refresh();
+    } catch (e) { setError(e.message); setDeleting(false); }
+  }
 
   if (!w) return <main className="page-shell"><div className="card loading-card" role="status">{error ? <Notice error={error} /> : 'Loading workout…'}</div></main>;
 
@@ -189,6 +200,7 @@ export function WorkoutDetail() {
           </>
           : <button className="button button-secondary" onClick={() => act(async () => { const r = await api(`/api/workouts/${id}/save`, 'POST', {}); await refresh(); return r; }, r => r.existed ? 'Already saved.' : 'Saved to your profile.')}><Icon name="bookmark" size={17} />Save workout</button>}
         <Link className="button" href={`/workouts/new?from=${w.id}`}>Use this workout<Icon name="arrow" size={18} /></Link>
+        {w.is_owner && !w.is_template && <button type="button" className="button button-secondary" style={{ color: '#b42318' }} disabled={deleting} onClick={deleteWorkout}>{deleting ? 'Deleting…' : 'Delete workout'}</button>}
       </div>
     </section>
 
