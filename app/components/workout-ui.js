@@ -10,13 +10,29 @@ const blankMeta = { date: '', start_time: '', duration_minutes: '', location: 'W
 const localDate = () => new Date().toLocaleDateString('en-CA');
 const isCardioType = t => /cardio/i.test(t || '');
 
+function ExerciseStats({ exerciseId }) {
+  const [state, setState] = useState({ stats: null, error: '' });
+  useEffect(() => {
+    let active = true;
+    api(`/api/profile/exercise-stats?exerciseId=${exerciseId}`)
+      .then(stats => { if (active) setState({ stats, error: '' }); })
+      .catch(() => { if (active) setState({ stats: null, error: 'Could not load weight history.' }); });
+    return () => { active = false; };
+  }, [exerciseId]);
+
+  const { stats, error } = state;
+  if (error) return <p className="muted" role="status">{error}</p>;
+  if (!stats) return <p className="muted" role="status">Loading weight history…</p>;
+  if (!stats.last) return <p className="muted">No weight history for this exercise yet.</p>;
+  return <p className="muted">Last weight: <strong>{stats.last.weight} lb</strong> ({new Date(`${stats.last.date}T12:00:00`).toLocaleDateString('en-US')}) · Highest weight: <strong>{stats.highest} lb</strong></p>;
+}
+
 export function WorkoutForm({ mode = 'session', fromId = '' }) {
   const router = useRouter();
   const isTemplate = mode === 'template';
   const [options, setOptions] = useState({ exercises: [], equipment: [] });
   const [rows, setRows] = useState([{ ...blankRow }]);
   const [meta, setMeta] = useState(blankMeta);
-  const [saveTemplate, setSaveTemplate] = useState(false);
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
 
@@ -48,10 +64,9 @@ export function WorkoutForm({ mode = 'session', fromId = '' }) {
     if (pending) return;
     setPending(true); setError('');
     try {
-      const data = await api('/api/workouts', 'POST', { ...meta, is_template: isTemplate, save_as_template: saveTemplate, exercises: rows });
+      const data = await api('/api/workouts', 'POST', { ...meta, is_template: isTemplate, exercises: rows });
       setRows([{ ...blankRow }]);
       setMeta({ ...blankMeta, date: localDate() });
-      setSaveTemplate(false);
       router.replace(`/workouts/${data.id}`); router.refresh();
     } catch (e) { setError(e.message); }
     finally { setPending(false); }
@@ -100,9 +115,10 @@ export function WorkoutForm({ mode = 'session', fromId = '' }) {
               : <>
                 <Field label="Sets" name={`sets-${i}`} type="number" min={1} value={r.sets} onChange={e => setRow(i, { sets: e.target.value })} />
                 <Field label="Reps" name={`reps-${i}`} type="number" min={0} value={r.reps} onChange={e => setRow(i, { reps: e.target.value })} />
-                <Field label="Weight (lb)" name={`weight-${i}`} type="number" min={0} step="0.5" value={r.weight} onChange={e => setRow(i, { weight: e.target.value })} />
+                {!isTemplate && <Field label="Weight (lb)" name={`weight-${i}`} type="number" min={0} step="0.5" value={r.weight} onChange={e => setRow(i, { weight: e.target.value })} />}
               </>}
           </div>
+          {!isTemplate && r.exercise_id && !cardio(r.exercise_id) && <ExerciseStats key={r.exercise_id} exerciseId={r.exercise_id} />}
           {rows.length > 1 && <button type="button" className="button button-secondary" onClick={() => setRows(rs => rs.filter((_, j) => j !== i))}>Remove exercise</button>}
         </div>)}
         <button type="button" className="button button-secondary" onClick={() => setRows(rs => [...rs, { ...blankRow }])}>+ Add exercise</button>
@@ -115,7 +131,6 @@ export function WorkoutForm({ mode = 'session', fromId = '' }) {
           <Field label="Effort (1–10)" name="effort" type="number" min={1} max={10} value={meta.effort} onChange={e => setMeta({ ...meta, effort: e.target.value })} />
         </div>
         <label className="field"><span>Notes</span><textarea name="notes" rows={3} maxLength={2000} value={meta.notes} onChange={e => setMeta({ ...meta, notes: e.target.value })} /></label>
-        <label><input type="checkbox" checked={saveTemplate} onChange={e => setSaveTemplate(e.target.checked)} /> Also save this as a reusable workout</label>
       </section>}
 
       <Notice error={error} />
@@ -168,10 +183,12 @@ export function WorkoutDetail() {
       </div>)}</div>
       <div className="form-actions">
         {w.is_saved
-          ? <button className="button button-secondary" onClick={() => act(async () => { await api(`/api/workouts/${id}/save`, 'DELETE'); await refresh(); }, 'Removed from your saved workouts.')}>Remove from saved</button>
-          : <button className="button button-secondary" onClick={() => act(async () => { await api(`/api/workouts/${id}/save`, 'POST', {}); await refresh(); }, 'Saved to your profile.')}><Icon name="bookmark" size={17} />Save workout</button>}
+          ? <>
+            <button className="button button-secondary" disabled><Icon name="check" size={17} />Already saved</button>
+            <button className="button button-secondary" onClick={() => act(async () => { await api(`/api/workouts/${id}/save`, 'DELETE'); await refresh(); }, 'Removed from your saved workouts.')}>Remove from saved</button>
+          </>
+          : <button className="button button-secondary" onClick={() => act(async () => { const r = await api(`/api/workouts/${id}/save`, 'POST', {}); await refresh(); return r; }, r => r.existed ? 'Already saved.' : 'Saved to your profile.')}><Icon name="bookmark" size={17} />Save workout</button>}
         <Link className="button" href={`/workouts/new?from=${w.id}`}>Use this workout<Icon name="arrow" size={18} /></Link>
-        {w.is_owner && !w.is_template && <button className="button button-secondary" onClick={() => act(() => api(`/api/workouts/${id}/template`, 'POST', {}), r => r.existed ? 'You already have this workout saved.' : 'Saved as a reusable workout.')}>Save as reusable</button>}
       </div>
     </section>
 

@@ -78,7 +78,6 @@ export function historyFilters(params: URLSearchParams): HistoryFilters {
   return { from, to, minMinutes, maxMinutes, type, exercise: exercise || undefined };
 }
 
-// Classify existing workouts without requiring a schema migration or changing the workout editor.
 const cardioExercise = `EXISTS (SELECT 1 FROM workout_exercises we JOIN exercises e ON e.id = we.exercise_id WHERE we.workout_id = w.id AND LOWER(e.equipment_type) LIKE '%cardio%')`;
 const strengthExercise = `EXISTS (SELECT 1 FROM workout_exercises we JOIN exercises e ON e.id = we.exercise_id WHERE we.workout_id = w.id AND LOWER(e.equipment_type) NOT LIKE '%cardio%')`;
 const workoutType = `CASE WHEN ${cardioExercise} AND ${strengthExercise} THEN 'mixed' WHEN ${cardioExercise} THEN 'cardio' WHEN ${strengthExercise} THEN 'strength' ELSE 'unclassified' END`;
@@ -106,5 +105,8 @@ export function workouts(userId: number, saved = false, filters: HistoryFilters 
   const exercises = db.prepare(`SELECT we.id, e.name, eq.name AS equipment_name, we.sets, we.reps, we.weight,
     CASE WHEN LOWER(e.equipment_type) = 'cardio' AND we.weight IS NULL THEN 1 ELSE 0 END AS is_cardio
     FROM workout_exercises we JOIN exercises e ON e.id = we.exercise_id LEFT JOIN equipment eq ON eq.id = we.equipment_id WHERE we.workout_id = ? ORDER BY we.id`);
-  return rows.map(w => ({ ...w, exercises: exercises.all(w.id) }));
+  return rows.map(w => ({
+    ...w,
+    exercises: (exercises.all(w.id) as { weight: number | null }[]).map(e => (saved || (w as any).is_template ? { ...e, weight: null } : e)),
+  }));
 }

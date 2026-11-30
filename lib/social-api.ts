@@ -127,12 +127,12 @@ export function getSocialFeed(userId: number) {
 
     const exercises = db
       .prepare(
-        `SELECT e.name, we.sets, we.reps, we.weight
+        `SELECT e.name, we.sets, we.reps, CASE WHEN ? THEN NULL ELSE we.weight END AS weight
          FROM workout_exercises we
          JOIN exercises e ON we.exercise_id = e.id
          WHERE we.workout_id = ?`
       )
-      .all(w.id);
+      .all(w.is_template, w.id);
 
     const comments = getCommentsForWorkout(w.id, userId);
 
