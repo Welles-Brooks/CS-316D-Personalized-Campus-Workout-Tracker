@@ -13,11 +13,15 @@ export function publicProfile(username: string, viewerId?: number, filters: Hist
   const blocked = viewerId && db.prepare(`SELECT 1 FROM blocks WHERE
     (blocker_id = ? AND blocked_id = ?) OR (blocker_id = ? AND blocked_id = ?)`)
     .get(viewerId, target.id, target.id, viewerId);
+  if (blocked) throw new ApiError(404, 'Profile unavailable.');
   const friend = viewerId && db.prepare(`SELECT 1 FROM friendships WHERE
     (user_id = ? AND friend_id = ?) OR (user_id = ? AND friend_id = ?)`)
     .get(viewerId, target.id, target.id, viewerId);
-  // Match Social's existing private = friends-only policy; blocks always take precedence.
-  if (blocked || (!target.is_public && viewerId !== target.id && !friend)) throw new ApiError(404, 'Profile unavailable.');
+  const friendship = viewerId === target.id ? 'self' : friend ? 'friends' : viewerId ? 'can-add' : 'signed-out';
+  if (!target.is_public && viewerId !== target.id && !friend) {
+    const { id, username, full_name, avatar, is_public } = target;
+    return { user: { id, username, full_name, avatar, is_public }, friendship, restricted: true };
+  }
   const stats = db.prepare(`SELECT COUNT(*) AS total_workouts, COALESCE(SUM(duration_minutes), 0) AS total_minutes
     FROM workouts WHERE user_id = ? AND is_template = 0`).get(target.id) as { total_workouts: number; total_minutes: number };
   const friends = db.prepare(`SELECT COUNT(*) AS friend_count FROM (
@@ -28,6 +32,8 @@ export function publicProfile(username: string, viewerId?: number, filters: Hist
     )`).get(target.id, target.id, target.id, target.id, target.id) as { friend_count: number };
   return {
     user: target,
+    friendship,
+    restricted: false,
     stats: { ...stats, ...friends },
     // Only summaries are public. Personal logs, email, residence, and precise workout locations stay out.
     workouts: workouts(target.id, false, filters).map(w => ({
