@@ -206,3 +206,88 @@ export function toggleJoinWorkout(workoutId: number, userId: number) {
     return { joined: true };
   }
 }
+
+// Bonus: Community Feed (Last 100 workouts ranked by comment count)
+export function getTopCommentedWorkouts(userId: number) {
+  const workouts = db
+    .prepare(
+      `WITH recent_workouts AS (
+         SELECT w.id, w.user_id, w.date, w.start_time, w.duration_minutes, w.location,
+                w.feel, w.effort, w.notes,
+                u.full_name as owner_name, u.username as owner_username, u.avatar as owner_avatar
+         FROM workouts w
+         JOIN users u ON w.user_id = u.id
+         WHERE (
+           w.user_id = ?
+           OR w.user_id IN (
+             SELECT friend_id FROM friendships WHERE user_id = ?
+             UNION
+             SELECT user_id FROM friendships WHERE friend_id = ?
+           )
+           OR u.is_public = 1
+         )
+         AND w.user_id NOT IN (SELECT blocked_id FROM blocks WHERE blocker_id = ?)
+         AND w.user_id NOT IN (SELECT blocker_id FROM blocks WHERE blocked_id = ?)
+         ORDER BY w.date DESC, w.id DESC
+         LIMIT 100
+       )
+       SELECT rw.*, COUNT(c.id) as comment_count
+       FROM recent_workouts rw
+       LEFT JOIN comments c 
+         ON c.workout_id = rw.id
+         AND c.user_id NOT IN (SELECT blocked_id FROM blocks WHERE blocker_id = ?)
+         AND c.user_id NOT IN (SELECT blocker_id FROM blocks WHERE blocked_id = ?)
+       GROUP BY rw.id
+       ORDER BY comment_count DESC, rw.date DESC, rw.id DESC`
+    )
+    .all(userId, userId, userId, userId, userId, userId, userId);
+
+  return workouts.map((w: any) => {
+    const exercises = db
+      .prepare(
+        `SELECT e.name, we.sets, we.reps, we.weight
+         FROM workout_exercises we
+         JOIN exercises e ON we.exercise_id = e.id
+         WHERE we.workout_id = ?`
+      )
+      .all(w.id);
+
+    const comments = getCommentsForWorkout(w.id, userId);
+
+    return {
+      ...w,
+      exercises,
+      comments,
+    };
+  });
+}
+
+// Bonus: Advertisements
+export function getFeedAds() {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS ads (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      company_name TEXT NOT NULL,
+      description TEXT NOT NULL,
+      active INTEGER NOT NULL DEFAULT 1,
+      created_at TEXT DEFAULT CURRENT_TIMESTAMP
+    );
+  `);
+
+  const countRow = db.prepare(`SELECT COUNT(*) as count FROM ads WHERE active = 1`).get() as { count: number };
+  if (countRow.count === 0) {
+    const insert = db.prepare(`INSERT INTO ads (company_name, description) VALUES (?, ?)`);
+    insert.run(
+      'Protein Punch',
+      'Students should check out our new protein shakes that taste just like fruit punch!'
+    );
+    insert.run(
+      'Duke Dunks',
+      'Try out our new protein bars that taste great dunked in milk! 5% off for students who can answer a basketball trivia question at checkout.'
+    );
+  }
+
+  return db
+    .prepare(`SELECT id, company_name, description FROM ads WHERE active = 1 ORDER BY id ASC LIMIT 2`)
+    .all();
+}

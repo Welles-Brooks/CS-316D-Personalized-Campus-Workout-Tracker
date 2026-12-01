@@ -17,10 +17,13 @@ export default function SocialUI() {
   const [commentInputs, setCommentInputs] = useState({});
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [trendingWorkouts, setTrendingWorkouts] = useState([]);
+  const [ads, setAds] = useState([]);
 
   // Lookup state
   const [lookupId, setLookupId] = useState('');
   const [lookupComments, setLookupComments] = useState([]);
+  
 
   useEffect(() => {
     loadData();
@@ -31,16 +34,20 @@ export default function SocialUI() {
     setError('');
     setLoadError('');
     try {
-      const [feedData, friendsData, privacyData, blockData] = await Promise.all([
+      const [feedData, friendsData, privacyData, blockData, trendingData, adsData] = await Promise.all([
         api('/api/social/feed'),
         api('/api/social/friends'),
         api('/api/social/privacy'),
         api('/api/social/block'),
+        api('/api/social/trending'),
+        api('/api/social/ads'),
       ]);
       setFeed(feedData.feed || []);
       setFriends(friendsData.friends || []);
       setIsPublic(Boolean(privacyData.is_public));
       setBlockedUsers(blockData.blocked || []);
+      setTrendingWorkouts(trendingData.workouts || []);
+      setAds(adsData.ads || []);
     } catch (e) {
       setLoadError(e.message);
       setError(e.message);
@@ -150,19 +157,23 @@ export default function SocialUI() {
     }
   }
 
-  async function handlePostComment(workoutId) {
+async function handlePostComment(workoutId) {
     const text = commentInputs[workoutId]?.trim();
     if (!text) return;
     try {
       await api('/api/social/comments', 'POST', { workoutId, body: text });
       setCommentInputs(prev => ({ ...prev, [workoutId]: '' }));
-      const feedData = await api('/api/social/feed');
+      const [feedData, trendingData] = await Promise.all([
+        api('/api/social/feed'),
+        api('/api/social/trending'),
+      ]);
       setFeed(feedData.feed || []);
+      setTrendingWorkouts(trendingData.workouts || []);
     } catch (e) {
       setError(e.message);
     }
   }
-
+  
   async function handleLookupComments(e) {
     e.preventDefault();
     if (!lookupId.trim()) return;
@@ -204,7 +215,7 @@ export default function SocialUI() {
             className={`button ${activeTab === 'lookup' ? '' : 'button-secondary'}`}
             onClick={() => setActiveTab('lookup')}
           >
-            Feedback lookup
+            Feed
           </button>
         </div>
       </div>
@@ -249,104 +260,138 @@ export default function SocialUI() {
               <p>Workouts from your friends and public profiles will appear here.</p>
             </div>
           ) : (
-            feed.map(w => (
-              <article className="card workout-card" key={w.id}>
-                <div className="workout-heading">
-                  <Link href={`/users/${encodeURIComponent(w.owner_username)}`} aria-label={`View ${w.owner_name}’s profile`}><Avatar id={w.owner_avatar} size={42} /></Link>
-                  <div>
-                    <h3>
-                      <Link className="profile-link" href={`/users/${encodeURIComponent(w.owner_username)}`}>{w.owner_name} <span className="muted">(@{w.owner_username})</span></Link>
-                    </h3>
-                    <p>
-                      {new Date(`${w.date}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} · {w.location || 'Wilson Rec Center'}
-                    </p>
-                  </div>
-                  <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                    <span className="pill">{w.duration_minutes ? `${w.duration_minutes} min` : 'Workout'}</span>
-                    <button
-                      type="button"
-                      title="Block user"
-                      className="button button-secondary"
-                      style={{ padding: '4px 8px', fontSize: 11 }}
-                      onClick={() => handleBlockUser(w.user_id, w.owner_name)}
-                    >
-                      Block
-                    </button>
-                  </div>
-                </div>
-
-                {w.exercises?.length > 0 && (
-                  <div className="exercise-rows" style={{ marginTop: 12 }}>
-                    {w.exercises.map((e, idx) => (
-                      <div className="exercise-row" key={idx}>
-                        <strong>{e.name}</strong>
-                        <span>{e.sets} sets × {e.reps} reps {e.weight ? `· ${e.weight} lb` : ''}</span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {w.notes && <p className="workout-note" style={{ marginTop: 10 }}>&ldquo;{w.notes}&rdquo;</p>}
-
-                {/* Attendees / Join Planned Workout */}
-                <div style={{ marginTop: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span className="muted" style={{ fontSize: 13 }}>
-                    {w.attendees.length ? `${w.attendees.length} joined this workout` : 'No workout buddies yet'}
-                  </span>
-                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                    {!w.is_own && Boolean(w.owner_is_public) && (
+            feed.map((w, idx) => (
+              <div key={w.id} style={{ display: 'contents' }}>
+                <article className="card workout-card">
+                  <div className="workout-heading">
+                    <Link href={`/users/${encodeURIComponent(w.owner_username)}`} aria-label={`View ${w.owner_name}’s profile`}><Avatar id={w.owner_avatar} size={42} /></Link>
+                    <div>
+                      <h3>
+                        <Link className="profile-link" href={`/users/${encodeURIComponent(w.owner_username)}`}>{w.owner_name} <span className="muted">(@{w.owner_username})</span></Link>
+                      </h3>
+                      <p>
+                        {new Date(`${w.date}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} · {w.location || 'Wilson Rec Center'}
+                      </p>
+                    </div>
+                    <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                      <span className="pill">{w.duration_minutes ? `${w.duration_minutes} min` : 'Workout'}</span>
                       <button
                         type="button"
-                        className="button button-small button-secondary"
-                        disabled={w.is_saved}
-                        onClick={() => handleSaveWorkout(w.id)}
+                        title="Block user"
+                        className="button button-secondary"
+                        style={{ padding: '4px 8px', fontSize: 11 }}
+                        onClick={() => handleBlockUser(w.user_id, w.owner_name)}
                       >
-                        <Icon name={w.is_saved ? 'check' : 'bookmark'} size={14} />
-                        {w.is_saved ? 'Already saved' : 'Save workout'}
+                        Block
                       </button>
-                    )}
-                    <button
-                      type="button"
-                      className={`button button-small ${w.user_is_attending ? 'button-secondary' : ''}`}
-                      onClick={() => handleToggleJoin(w.id)}
-                    >
-                      <Icon name="check" size={14} />
-                      {w.user_is_attending ? 'Leave workout' : 'Join workout'}
-                    </button>
+                    </div>
                   </div>
-                </div>
 
-                {/* Comment Thread */}
-                <div style={{ marginTop: 16, borderTop: '1px solid #eef2f6', paddingTop: 12 }}>
-                  <h4 style={{ fontSize: 14, fontWeight: 600, marginBottom: 8 }}>Comments ({w.comments.length})</h4>
-                  <div className="exercise-rows" style={{ marginBottom: 10 }}>
-                    {w.comments.map(c => (
-                      <div className="exercise-row" key={c.id}>
-                        <div>
-                          <strong>{c.author_name} (@{c.author_username})</strong>
-                          <p style={{ margin: '2px 0 0', fontSize: 13, color: '#334155' }}>{c.body}</p>
+                  {w.exercises?.length > 0 && (
+                    <div className="exercise-rows" style={{ marginTop: 12 }}>
+                      {w.exercises.map((e, eIdx) => (
+                        <div className="exercise-row" key={eIdx}>
+                          <strong>{e.name}</strong>
+                          <span>{e.sets} sets × {e.reps} reps {e.weight ? `· ${e.weight} lb` : ''}</span>
                         </div>
-                        <span className="muted" style={{ fontSize: 11 }}>{new Date(c.created_at).toLocaleDateString()}</span>
-                      </div>
-                    ))}
+                      ))}
+                    </div>
+                  )}
+
+                  {w.notes && <p className="workout-note" style={{ marginTop: 10 }}>&ldquo;{w.notes}&rdquo;</p>}
+
+                  {/* Attendees / Join Planned Workout */}
+                  <div style={{ marginTop: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span className="muted" style={{ fontSize: 13 }}>
+                      {w.attendees.length ? `${w.attendees.length} joined this workout` : 'No workout buddies yet'}
+                    </span>
+                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                      {!w.is_own && Boolean(w.owner_is_public) && (
+                        <button
+                          type="button"
+                          className="button button-small button-secondary"
+                          disabled={w.is_saved}
+                          onClick={() => handleSaveWorkout(w.id)}
+                        >
+                          <Icon name={w.is_saved ? 'check' : 'bookmark'} size={14} />
+                          {w.is_saved ? 'Already saved' : 'Save workout'}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className={`button button-small ${w.user_is_attending ? 'button-secondary' : ''}`}
+                        onClick={() => handleToggleJoin(w.id)}
+                      >
+                        <Icon name="check" size={14} />
+                        {w.user_is_attending ? 'Leave workout' : 'Join workout'}
+                      </button>
+                    </div>
                   </div>
 
-                  {/* Add Comment Input */}
-                  <div style={{ display: 'flex', gap: 8 }}>
-                    <input
-                      type="text"
-                      placeholder="Add a comment or encouragement…"
-                      value={commentInputs[w.id] || ''}
-                      onChange={e => setCommentInputs({ ...commentInputs, [w.id]: e.target.value })}
-                      style={{ flex: 1, padding: '8px 12px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 13 }}
-                      onKeyDown={e => { if (e.key === 'Enter') handlePostComment(w.id); }}
-                    />
-                    <button className="button button-small" onClick={() => handlePostComment(w.id)}>
-                      Post
-                    </button>
+                  {/* Comment Thread */}
+                  <div style={{ marginTop: 16, borderTop: '1px solid #eef2f6', paddingTop: 12 }}>
+                    <h4 style={{ fontSize: 14, fontWeight: 600, marginBottom: 8 }}>Comments ({w.comments.length})</h4>
+                    <div className="exercise-rows" style={{ marginBottom: 10 }}>
+                      {w.comments.map(c => (
+                        <div className="exercise-row" key={c.id}>
+                          <div>
+                            <strong>{c.author_name} (@{c.author_username})</strong>
+                            <p style={{ margin: '2px 0 0', fontSize: 13, color: '#334155' }}>{c.body}</p>
+                          </div>
+                          <span className="muted" style={{ fontSize: 11 }}>{new Date(c.created_at).toLocaleDateString()}</span>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Add Comment Input */}
+                    <div style={{ display: 'flex', gap: 8 }}>
+                      <input
+                        type="text"
+                        placeholder="Add a comment or encouragement…"
+                        value={commentInputs[w.id] || ''}
+                        onChange={e => setCommentInputs({ ...commentInputs, [w.id]: e.target.value })}
+                        style={{ flex: 1, padding: '8px 12px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 13 }}
+                        onKeyDown={e => { if (e.key === 'Enter') handlePostComment(w.id); }}
+                      />
+                      <button className="button button-small" onClick={() => handlePostComment(w.id)}>
+                        Post
+                      </button>
+                    </div>
                   </div>
-                </div>
-              </article>
+                </article>
+
+                {/* Slot 5 Advertisement (after 4th workout) */}
+                {idx === 3 && ads[0] && (
+                  <article
+                    className="card workout-card"
+                    style={{ background: '#f8fafc', border: '1px solid #cbd5e1' }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                      <span className="eyebrow">SPONSORED · LOCAL HEALTH PARTNER</span>
+                      <span className="pill">Ad</span>
+                    </div>
+                    <p style={{ margin: 0, fontSize: 15, color: '#0f172a' }}>
+                      <strong>{ads[0].company_name}:</strong> {ads[0].description}
+                    </p>
+                  </article>
+                )}
+
+                {/* Slot 10 Advertisement (after 8th workout) */}
+                {idx === 7 && ads[1] && (
+                  <article
+                    className="card workout-card"
+                    style={{ background: '#f8fafc', border: '1px solid #cbd5e1' }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                      <span className="eyebrow">SPONSORED · LOCAL HEALTH PARTNER</span>
+                      <span className="pill">Ad</span>
+                    </div>
+                    <p style={{ margin: 0, fontSize: 15, color: '#0f172a' }}>
+                      <strong>{ads[1].company_name}:</strong> {ads[1].description}
+                    </p>
+                  </article>
+                )}
+              </div>
             ))
           )}
         </section>
@@ -485,49 +530,135 @@ export default function SocialUI() {
         </div>
       )}
 
-      {/* LOOKUP DEMO */}
+    {/* LOOKUP DEMO & TRENDING COMMUNITY FEED */}
       {activeTab === 'lookup' && (
-        <section className="card form-section">
-          <div className="form-section-heading">
-            <span className="section-icon"><Icon name="history" size={20} /></span>
-            <div>
-              <h2>User comments lookup</h2>
-              <p className="field-footnote">Given User ID, executes SQL query returning 5 most recent comments/feedback.</p>
+        <div className="space-y-6">
+          <section className="card form-section">
+            <div className="form-section-heading">
+              <span className="section-icon"><Icon name="history" size={20} /></span>
+              <div>
+                <h2>User comments lookup</h2>
+                <p className="field-footnote">Given User ID, executes SQL query returning 5 most recent comments/feedback.</p>
+              </div>
             </div>
-          </div>
 
-          <form onSubmit={handleLookupComments} style={{ display: 'flex', gap: 12, alignItems: 'flex-end', flexWrap: 'wrap' }}>
-            <div style={{ width: 200 }}>
-              <Field
-                label="User ID"
-                name="lookup_user_id"
-                type="number"
-                min={1}
-                required
-                placeholder="e.g. 1"
-                value={lookupId}
-                onChange={e => setLookupId(e.target.value)}
-              />
-            </div>
-            <button className="button button-secondary" style={{ marginBottom: 4 }}>
-              Fetch comments
-            </button>
-          </form>
+            <form onSubmit={handleLookupComments} style={{ display: 'flex', gap: 12, alignItems: 'flex-end', flexWrap: 'wrap' }}>
+              <div style={{ width: 200 }}>
+                <Field
+                  label="User ID"
+                  name="lookup_user_id"
+                  type="number"
+                  min={1}
+                  required
+                  placeholder="e.g. 1"
+                  value={lookupId}
+                  onChange={e => setLookupId(e.target.value)}
+                />
+              </div>
+              <button className="button button-secondary" style={{ marginBottom: 4 }}>
+                Fetch comments
+              </button>
+            </form>
 
-          {lookupComments.length > 0 && (
-            <div className="exercise-rows" style={{ marginTop: 16 }}>
-              {lookupComments.map(c => (
-                <div className="exercise-row" key={c.id}>
-                  <div>
-                    <strong>&ldquo;{c.body}&rdquo;</strong>
-                    <span>Workout on {c.workout_date ? new Date(`${c.workout_date}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'N/A'}</span>
+            {lookupComments.length > 0 && (
+              <div className="exercise-rows" style={{ marginTop: 16 }}>
+                {lookupComments.map(c => (
+                  <div className="exercise-row" key={c.id}>
+                    <div>
+                      <strong>&ldquo;{c.body}&rdquo;</strong>
+                      <span>Workout on {c.workout_date ? new Date(`${c.workout_date}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'N/A'}</span>
+                    </div>
+                    <span className="pill">{new Date(c.created_at).toLocaleDateString()}</span>
                   </div>
-                  <span className="pill">{new Date(c.created_at).toLocaleDateString()}</span>
-                </div>
-              ))}
+                ))}
+              </div>
+            )}
+          </section>
+
+          <section className="card form-section">
+            <div className="form-section-heading">
+              <span className="section-icon"><Icon name="bookmark" size={20} /></span>
+              <div>
+                <h2>Trending community feed (Most commented)</h2>
+                <p className="field-footnote">Ranks the last 100 workouts across DukeFit by total comment count.</p>
+              </div>
             </div>
-          )}
-        </section>
+
+            {!trendingWorkouts.length ? (
+              <p className="muted">No community workouts found yet.</p>
+            ) : (
+              <div className="workout-list" style={{ marginTop: 16 }}>
+                {trendingWorkouts.map((w, index) => (
+                  <article className="card workout-card" key={w.id} style={{ border: '1px solid #e2e8f0' }}>
+                    <div className="workout-heading">
+                      <Link href={`/users/${encodeURIComponent(w.owner_username)}`} aria-label={`View ${w.owner_name}’s profile`}>
+                        <Avatar id={w.owner_avatar} size={42} />
+                      </Link>
+                      <div>
+                        <h3>
+                          #{index + 1} ·{' '}
+                          <Link className="profile-link" href={`/users/${encodeURIComponent(w.owner_username)}`}>
+                            {w.owner_name} <span className="muted">(@{w.owner_username})</span>
+                          </Link>
+                        </h3>
+                        <p>
+                          {new Date(`${w.date}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} · {w.location || 'Wilson Rec Center'}
+                        </p>
+                      </div>
+                      <span className="pill">
+                        {w.comment_count} {w.comment_count === 1 ? 'comment' : 'comments'}
+                      </span>
+                    </div>
+
+                    {w.exercises?.length > 0 && (
+                      <div className="exercise-rows" style={{ marginTop: 12 }}>
+                        {w.exercises.map((e, idx) => (
+                          <div className="exercise-row" key={idx}>
+                            <strong>{e.name}</strong>
+                            <span>{e.sets} sets × {e.reps} reps {e.weight ? `· ${e.weight} lb` : ''}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {w.notes && <p className="workout-note" style={{ marginTop: 10 }}>&ldquo;{w.notes}&rdquo;</p>}
+
+                    {/* Inline Comment Thread & Quick Reply */}
+                    <div style={{ marginTop: 14, borderTop: '1px solid #eef2f6', paddingTop: 10 }}>
+                      {w.comments?.length > 0 && (
+                        <div className="exercise-rows" style={{ marginBottom: 10 }}>
+                          {w.comments.map(c => (
+                            <div className="exercise-row" key={c.id}>
+                              <div>
+                                <strong>{c.author_name} (@{c.author_username})</strong>
+                                <p style={{ margin: '2px 0 0', fontSize: 13, color: '#334155' }}>{c.body}</p>
+                              </div>
+                              <span className="muted" style={{ fontSize: 11 }}>{new Date(c.created_at).toLocaleDateString()}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      <div style={{ display: 'flex', gap: 8 }}>
+                        <input
+                          type="text"
+                          placeholder="Join the conversation…"
+                          value={commentInputs[w.id] || ''}
+                          onChange={e => setCommentInputs({ ...commentInputs, [w.id]: e.target.value })}
+                          style={{ flex: 1, padding: '8px 12px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 13 }}
+                          onKeyDown={e => { if (e.key === 'Enter') handlePostComment(w.id); }}
+                        />
+                        <button className="button button-small" onClick={() => handlePostComment(w.id)}>
+                          Post
+                        </button>
+                      </div>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
       )}
     </main>
   );

@@ -83,3 +83,11 @@ CREATE TABLE IF NOT EXISTS workout_attendees (
   created_at TEXT DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (workout_id, user_id)
 );
+
+CREATE TABLE IF NOT EXISTS ads (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  company_name TEXT NOT NULL,
+  description TEXT NOT NULL,
+  active INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
