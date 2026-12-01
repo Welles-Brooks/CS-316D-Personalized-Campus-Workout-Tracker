@@ -108,7 +108,7 @@ export function Security() {
 }
 export function History({ initialQuery = '' }) {
   const router = useRouter();
-  return <main className="page-shell"><Link className="back-link" href="/profile"><Icon name="back" size={16} />Back to profile</Link><div className="page-heading"><div><h1>Workout history<span className="blue-dot">.</span></h1><p>Newest workouts first.</p></div></div><HistoryControls key={initialQuery} query={initialQuery} onApply={query => router.push(query ? `/history?${query}` : '/history')} /><WorkoutList key={initialQuery} query={initialQuery} /></main>;
+  return <main className="page-shell"><Link className="back-link" href="/profile"><Icon name="back" size={16} />Back to profile</Link><div className="page-heading"><div><h1>Workout history<span className="blue-dot">.</span></h1><p>Newest workouts first.</p></div></div><HistoryControls key={`filters:${initialQuery}`} query={initialQuery} onApply={query => router.push(query ? `/history?${query}` : '/history')} /><WorkoutList key={`workouts:${initialQuery}`} query={initialQuery} /></main>;
 }
 export function SavedWorkouts() {
   return <main className="page-shell"><Link className="back-link" href="/profile"><Icon name="back" size={16} />Back to profile</Link><div className="page-heading"><div><h1>Saved workouts<span className="blue-dot">.</span></h1></div></div><WorkoutList saved /></main>;
